@@ -1,0 +1,37 @@
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Download Godot
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+          mv templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+
+      - name: Generate Debug Keystore
+        run: |
+          keytool -keyalg RSA -keysize 2048 -validity 10000 -dname "cn=Android Debug, o=Android, c=US" -alias androiddebugkey -keystore debug.keystore -storepass android -keypass android
+
+      - name: Build APK
+        run: |
+          godot --headless --export-release "Android" debug.apk
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: debug.apk
